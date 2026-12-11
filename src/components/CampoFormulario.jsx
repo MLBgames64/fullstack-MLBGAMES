@@ -1,4 +1,7 @@
-// Un campo de formulario: etiqueta + input + mensaje de error (solo si hay error).
+import { Form } from "react-bootstrap";
+
+// Un campo de formulario (React-Bootstrap): etiqueta asociada + input + mensaje de error.
+// controlId enlaza el <label for="..."> con el <input id="...">.
 export default function CampoFormulario({
   id,
   etiqueta,
@@ -10,22 +13,22 @@ export default function CampoFormulario({
   ...resto
 }) {
   return (
-    <div className="mb-3">
-      <label htmlFor={id} className="form-label">
+    <Form.Group className="mb-3" controlId={id}>
+      <Form.Label>
         {etiqueta}
         {obligatorio && <span className="text-danger"> *</span>}
-      </label>
-      <input
-        id={id}
+      </Form.Label>
+      <Form.Control
         name={id}
         type={tipo}
-        className={`form-control${error ? " is-invalid" : ""}`}
         value={valor}
         onChange={onChange}
+        isInvalid={Boolean(error)}
         aria-invalid={error ? "true" : "false"}
+        aria-required={obligatorio ? "true" : undefined}
         {...resto}
       />
-      {error && <div className="invalid-feedback">{error}</div>}
-    </div>
+      {error && <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>}
+    </Form.Group>
   );
 }

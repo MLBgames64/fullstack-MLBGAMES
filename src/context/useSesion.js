@@ -1,7 +1,7 @@
 import { useContext } from "react";
 import { SesionCtx } from "./sesionContexto.js";
 
-// Hook personalizado: devuelve { usuario, iniciarSesion, registrar, cerrarSesion }.
+// Hook personalizado: devuelve { usuario, verificando, iniciarSesion, registrar, cerrarSesion }.
 export function useSesion() {
   const contexto = useContext(SesionCtx);
   if (!contexto) {
