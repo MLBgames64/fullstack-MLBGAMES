@@ -1,35 +1,60 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { Alert, Button, Col, Form, Row } from "react-bootstrap";
 import CampoFormulario from "../../components/CampoFormulario.jsx";
 import CampoTextarea from "../../components/CampoTextarea.jsx";
-import { actualizarJuego, crearJuego, obtenerCategorias, obtenerJuego } from "../../data/juegos.js";
+import EstadoCarga from "../../components/EstadoCarga.jsx";
+import { useDatosApi } from "../../hooks/useDatosApi.js";
+import { obtenerErroresDeCampos, obtenerMensajeError } from "../../services/errores.js";
+import { actualizarJuego, crearJuego, listarCategorias, obtenerJuego } from "../../services/juegosService.js";
 import { hayErrores, juegoAValores, validarProducto, valoresAJuego } from "../../utils/productoFormulario.js";
 
 // Sirve para CREAR (/admin/productos/nuevo) y para EDITAR (/admin/productos/:id/editar).
-// Si la ruta trae un :id, estamos editando.
+// Si la ruta trae un :id, estamos editando: primero se pide el juego a la API.
 export default function ProductoForm() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const esEdicion = id !== undefined;
 
-  const [juegoExistente] = useState(() => (esEdicion ? obtenerJuego(id) : null));
-  const [categorias] = useState(() => obtenerCategorias());
+  const { datos, cargando, error, noEncontrado } = useDatosApi(
+    async () => {
+      const [juego, categorias] = await Promise.all([
+        esEdicion ? obtenerJuego(id) : Promise.resolve(null),
+        listarCategorias(),
+      ]);
+      return { juego, categorias };
+    },
+    [id]
+  );
 
-  // Estado del formulario controlado: cada input lee y escribe en "valores".
-  const [valores, setValores] = useState(() => juegoAValores(juegoExistente));
-  const [errores, setErrores] = useState({});
+  if (cargando) return <EstadoCarga cargando texto="Cargando producto..." />;
 
-  if (esEdicion && !juegoExistente) {
+  if (noEncontrado) {
     return (
       <div>
         <h1 className="h3">Producto no encontrado</h1>
         <p className="text-secondary">No existe un producto con el id {id}.</p>
-        <Link to="/admin/productos" className="btn btn-primary">
+        <Button as={Link} to="/admin/productos" variant="primary">
           Volver a productos
-        </Link>
+        </Button>
       </div>
     );
   }
+
+  if (error) return <EstadoCarga error={error} />;
+
+  // key: si cambia el juego, el formulario se vuelve a crear con sus valores iniciales.
+  return <FormularioProducto key={id ?? "nuevo"} id={id} juego={datos.juego} categorias={datos.categorias} />;
+}
+
+function FormularioProducto({ id, juego, categorias }) {
+  const navigate = useNavigate();
+  const esEdicion = id !== undefined;
+
+  // Estado del formulario controlado: cada input lee y escribe en "valores".
+  const [valores, setValores] = useState(() => juegoAValores(juego));
+  const [errores, setErrores] = useState({});
+  const [errorGeneral, setErrorGeneral] = useState("");
+  const [guardando, setGuardando] = useState(false);
 
   function manejarCambio(evento) {
     const { name, value } = evento.target;
@@ -41,64 +66,79 @@ export default function ProductoForm() {
     }
   }
 
-  function manejarEnvio(evento) {
+  async function manejarEnvio(evento) {
     evento.preventDefault();
+    setErrorGeneral("");
 
+    // 1) Validación en JavaScript antes de llamar a la API
     const nuevosErrores = validarProducto(valores);
     setErrores(nuevosErrores);
     if (hayErrores(nuevosErrores)) return;
 
-    const datos = valoresAJuego(valores);
-    if (esEdicion) {
-      actualizarJuego(id, datos);
-    } else {
-      crearJuego(datos);
+    // 2) CREATE (POST) o UPDATE (PUT) según corresponda
+    setGuardando(true);
+    try {
+      // Convierte los textos del formulario al JSON que espera la API (números como números).
+      const datos = valoresAJuego(valores);
+      if (esEdicion) {
+        await actualizarJuego(id, datos);
+      } else {
+        await crearJuego(datos);
+      }
+      navigate("/admin/productos");
+    } catch (errorApi) {
+      // Si el backend rechaza algún campo (400), mostramos su mensaje debajo del input.
+      setErrores({ ...nuevosErrores, ...obtenerErroresDeCampos(errorApi) });
+      setErrorGeneral(obtenerMensajeError(errorApi, "No se pudo guardar el producto."));
+      setGuardando(false);
     }
-    navigate("/admin/productos");
   }
 
   return (
     <div>
       <h1 className="h3 mb-4">{esEdicion ? "Editar producto" : "Nuevo producto"}</h1>
 
-      <form onSubmit={manejarEnvio} noValidate className="col-12 col-lg-8 col-xl-6 p-0">
-        <CampoFormulario id="nombre" etiqueta="Nombre" valor={valores.nombre} onChange={manejarCambio} error={errores.nombre} obligatorio />
+      {errorGeneral && <Alert variant="danger">{errorGeneral}</Alert>}
 
-        <div className="row">
-          <div className="col-12 col-sm-6">
-            <CampoFormulario id="precio" etiqueta="Precio (CLP)" tipo="number" min="0" valor={valores.precio} onChange={manejarCambio} error={errores.precio} obligatorio />
-          </div>
-          <div className="col-12 col-sm-6">
-            <CampoFormulario id="precioOferta" etiqueta="Precio de oferta (opcional)" tipo="number" min="0" valor={valores.precioOferta} onChange={manejarCambio} error={errores.precioOferta} />
-          </div>
-        </div>
+      <Form onSubmit={manejarEnvio} noValidate className="col-12 col-lg-8 col-xl-6 p-0">
+        <CampoFormulario id="nombre" etiqueta="Nombre" valor={valores.nombre} onChange={manejarCambio} error={errores.nombre} obligatorio maxLength={100} autoComplete="off" placeholder="Ej: The Legend of Zelda" />
 
-        <div className="row">
-          <div className="col-12 col-sm-6">
-            <CampoFormulario id="stock" etiqueta="Stock" tipo="number" min="0" valor={valores.stock} onChange={manejarCambio} error={errores.stock} obligatorio />
-          </div>
-          <div className="col-12 col-sm-6">
-            <CampoFormulario id="categoria" etiqueta="Categoría" list="lista-categorias" valor={valores.categoria} onChange={manejarCambio} error={errores.categoria} obligatorio />
+        <Row>
+          <Col xs={12} sm={6}>
+            <CampoFormulario id="precio" etiqueta="Precio (CLP)" tipo="number" min="0" valor={valores.precio} onChange={manejarCambio} error={errores.precio} obligatorio placeholder="Ej: 39990" />
+          </Col>
+          <Col xs={12} sm={6}>
+            <CampoFormulario id="precioOferta" etiqueta="Precio de oferta (opcional)" tipo="number" min="0" valor={valores.precioOferta} onChange={manejarCambio} error={errores.precioOferta} placeholder="Vacío = sin oferta" />
+          </Col>
+        </Row>
+
+        <Row>
+          <Col xs={12} sm={6}>
+            <CampoFormulario id="stock" etiqueta="Stock" tipo="number" min="0" valor={valores.stock} onChange={manejarCambio} error={errores.stock} obligatorio placeholder="Ej: 10" />
+          </Col>
+          <Col xs={12} sm={6}>
+            {/* list + datalist: sugiere las categorías que ya existen en la base de datos */}
+            <CampoFormulario id="categoria" etiqueta="Categoría" list="lista-categorias" valor={valores.categoria} onChange={manejarCambio} error={errores.categoria} obligatorio autoComplete="off" placeholder="Ej: RPG" />
             <datalist id="lista-categorias">
               {categorias.map((categoria) => (
                 <option key={categoria} value={categoria} />
               ))}
             </datalist>
-          </div>
-        </div>
+          </Col>
+        </Row>
 
-        <CampoFormulario id="imagen" etiqueta="Imagen (ruta, ej: /img/GTA_4.jpg)" valor={valores.imagen} onChange={manejarCambio} error={errores.imagen} obligatorio />
-        <CampoTextarea id="descripcion" etiqueta="Descripción" valor={valores.descripcion} onChange={manejarCambio} error={errores.descripcion} obligatorio />
+        <CampoFormulario id="imagen" etiqueta="Imagen (ruta, ej: /img/GTA_4.jpg)" valor={valores.imagen} onChange={manejarCambio} error={errores.imagen} obligatorio autoComplete="off" placeholder="/img/nombre.jpg" />
+        <CampoTextarea id="descripcion" etiqueta="Descripción" valor={valores.descripcion} onChange={manejarCambio} error={errores.descripcion} obligatorio maxLength={1000} placeholder="De qué se trata el juego" />
 
         <div className="d-flex gap-2">
-          <button type="submit" className="btn btn-primary">
-            {esEdicion ? "Guardar cambios" : "Crear producto"}
-          </button>
-          <Link to="/admin/productos" className="btn btn-outline-light">
+          <Button type="submit" variant="primary" disabled={guardando}>
+            {guardando ? "Guardando..." : esEdicion ? "Guardar cambios" : "Crear producto"}
+          </Button>
+          <Button as={Link} to="/admin/productos" variant="outline-light">
             Cancelar
-          </Link>
+          </Button>
         </div>
-      </form>
+      </Form>
     </div>
   );
 }
