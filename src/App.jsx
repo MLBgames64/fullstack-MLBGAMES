@@ -2,6 +2,7 @@ import { Routes, Route } from "react-router-dom";
 import LayoutPublico from "./components/LayoutPublico.jsx";
 import AdminLayout from "./components/AdminLayout.jsx";
 import RutaAdmin from "./components/RutaAdmin.jsx";
+import RutaPrivada from "./components/RutaPrivada.jsx";
 
 import Home from "./pages/Home.jsx";
 import Productos from "./pages/Productos.jsx";
@@ -18,6 +19,8 @@ import Carrito from "./pages/Carrito.jsx";
 import Checkout from "./pages/Checkout.jsx";
 import PagoCorrecto from "./pages/PagoCorrecto.jsx";
 import PagoError from "./pages/PagoError.jsx";
+import MisCompras from "./pages/MisCompras.jsx";
+import NoEncontrada from "./pages/NoEncontrada.jsx";
 
 import Dashboard from "./pages/admin/Dashboard.jsx";
 import AdminProductos from "./pages/admin/AdminProductos.jsx";
@@ -42,12 +45,32 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
         <Route path="/carrito" element={<Carrito />} />
-        <Route path="/checkout" element={<Checkout />} />
         <Route path="/pago-correcto" element={<PagoCorrecto />} />
         <Route path="/pago-error" element={<PagoError />} />
+
+        {/* Rutas privadas: piden sesión iniciada (cualquier rol) */}
+        <Route
+          path="/checkout"
+          element={
+            <RutaPrivada>
+              <Checkout />
+            </RutaPrivada>
+          }
+        />
+        <Route
+          path="/mis-compras"
+          element={
+            <RutaPrivada>
+              <MisCompras />
+            </RutaPrivada>
+          }
+        />
+
+        {/* Cualquier otra URL: página no encontrada */}
+        <Route path="*" element={<NoEncontrada />} />
       </Route>
 
-      {/* Panel admin: protegido por RutaAdmin, con menú lateral y sin Header/Footer públicos */}
+      {/* Panel admin: protegido por RutaAdmin (sesión + rol admin), con menú lateral y sin Header/Footer públicos */}
       <Route
         path="/admin"
         element={

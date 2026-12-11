@@ -2,7 +2,6 @@
 import { useEffect, useState, useContext } from "react";
 import { CarritoCtx } from "./carritoContexto.js";
 import { SesionCtx } from "./sesionContexto.js";
-import { obtenerJuego } from "../data/juegos.js";
 
 import {
   agregarItem,
@@ -46,11 +45,11 @@ function CarritoInterno({ children, usuarioId }) {
   }
 
   function cambiarCantidad(id, cantidad) {
-    const stock = obtenerJuego(id)?.stock ?? Infinity;
-
-    setItems((anteriores) =>
-      cambiarCantidadItem(anteriores, id, cantidad, stock)
-    );
+    // El stock se guardó en el item al agregarlo; el backend lo vuelve a revisar al pagar.
+    setItems((anteriores) => {
+      const stock = anteriores.find((item) => item.id === id)?.stock ?? Infinity;
+      return cambiarCantidadItem(anteriores, id, cantidad, stock);
+    });
   }
 
   function vaciar() {

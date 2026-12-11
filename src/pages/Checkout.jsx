@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { Alert, Badge, Button, Card, Col, Container, Form, Row } from "react-bootstrap";
 import CampoFormulario from "../components/CampoFormulario.jsx";
 import CampoSelect from "../components/CampoSelect.jsx";
+import CampoTextarea from "../components/CampoTextarea.jsx";
 import ResumenCarrito from "../components/ResumenCarrito.jsx";
 import { useCarrito } from "../context/useCarrito.js";
 import { useSesion } from "../context/useSesion.js";
-import { crearOrden } from "../data/ordenes.js";
 import { obtenerComunas, obtenerNombresRegiones } from "../data/regiones.js";
+import { obtenerMensajeError } from "../services/errores.js";
+import { crearOrden } from "../services/ordenesService.js";
 import { formatearPrecio } from "../utils/formatearPrecio.js";
 import { validarCorreo, validarNombre } from "../utils/validaciones.js";
 
@@ -44,6 +47,8 @@ export default function Checkout() {
   }));
   const [errores, setErrores] = useState({});
   const [simularError, setSimularError] = useState(false);
+  const [errorGeneral, setErrorGeneral] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
   // Las comunas disponibles se CALCULAN a partir de la región elegida (no son estado).
   const comunas = obtenerComunas(valores.region);
@@ -57,74 +62,89 @@ export default function Checkout() {
     if (errores[name]) setErrores({ ...errores, [name]: "" });
   }
 
-  function manejarPago(evento) {
+  async function manejarPago(evento) {
     evento.preventDefault();
+    setErrorGeneral("");
 
     const nuevosErrores = validarFormulario(valores);
     setErrores(nuevosErrores);
     if (Object.values(nuevosErrores).some(Boolean)) return;
 
     // El pago es SIMULADO: el checkbox decide si sale bien o mal.
-    const orden = crearOrden({
-      estado: simularError ? "fallida" : "pagada",
-      cliente: {
-        nombre: valores.nombre.trim(),
-        apellidos: valores.apellidos.trim(),
-        correo: valores.correo.trim(),
-      },
-      direccion: {
-        calle: valores.calle.trim(),
-        departamento: valores.departamento.trim(),
-        region: valores.region,
-        comuna: valores.comuna,
-        indicaciones: valores.indicaciones.trim(),
-      },
-      items,
-      usuarioCorreo: usuario?.correo ?? null,
-    });
+    // Al backend solo mandamos id y cantidad de cada juego: el precio lo pone el servidor.
+    setEnviando(true);
+    try {
+      const orden = await crearOrden({
+        cliente: {
+          nombre: valores.nombre.trim(),
+          apellidos: valores.apellidos.trim(),
+          correo: valores.correo.trim(),
+        },
+        direccion: {
+          calle: valores.calle.trim(),
+          departamento: valores.departamento.trim(),
+          region: valores.region,
+          comuna: valores.comuna,
+          indicaciones: valores.indicaciones.trim(),
+        },
+        items: items.map((item) => ({ juegoId: item.id, cantidad: item.cantidad })),
+        simularError,
+      });
 
-    if (orden.estado === "pagada") {
-      vaciar(); // compra exitosa: el carrito se vacía
-      navigate("/pago-correcto");
-    } else {
-      navigate("/pago-error"); // compra fallida: el carrito se conserva para reintentar
+      if (orden.estado === "pagada") {
+        vaciar(); // compra exitosa: el carrito se vacía
+        navigate("/pago-correcto", { state: { orden } });
+      } else {
+        navigate("/pago-error", { state: { orden } }); // compra fallida: el carrito se conserva
+      }
+    } catch (error) {
+      // Ej: el backend responde 400 porque ya no queda stock suficiente.
+      setErrorGeneral(obtenerMensajeError(error, "No se pudo procesar la compra."));
+    } finally {
+      setEnviando(false);
     }
   }
 
   if (items.length === 0) {
     return (
-      <div className="container py-4 text-center">
+      <Container className="py-4 text-center">
         <h1 className="mb-3">Checkout</h1>
         <p className="text-secondary">No tienes productos en el carrito.</p>
-        <Link to="/productos" className="btn btn-primary">
+        <Button as={Link} to="/productos" variant="primary">
           Ir a productos
-        </Link>
-      </div>
+        </Button>
+      </Container>
     );
   }
 
   return (
-    <div className="container py-4">
-      <div className="row justify-content-center">
-        <div className="col-12 col-lg-10 col-xl-8">
-          <div className="card bg-dark text-light border-secondary">
-            <div className="card-body p-4">
+    <Container className="py-4">
+      <Row className="justify-content-center">
+        <Col xs={12} lg={10} xl={8}>
+          <Card bg="dark" text="light" border="secondary">
+            <Card.Body className="p-4">
               <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-start gap-2 mb-3">
                 <div>
                   <h1 className="h3 mb-1">Carrito de compra</h1>
                   <p className="text-secondary mb-0">Completa la siguiente información</p>
                 </div>
-                <span className="badge bg-primary fs-6 align-self-start">
+                <Badge bg="primary" className="fs-6 align-self-start">
                   Total a pagar: {formatearPrecio(total)}
-                </span>
+                </Badge>
               </div>
 
               <ResumenCarrito items={items} total={total} />
 
-              <form onSubmit={manejarPago} noValidate className="mt-4">
+              {errorGeneral && (
+                <Alert variant="danger" className="mt-3">
+                  {errorGeneral}
+                </Alert>
+              )}
+
+              <Form onSubmit={manejarPago} noValidate className="mt-4">
                 <h2 className="h5">Información del cliente</h2>
-                <div className="row">
-                  <div className="col-12 col-md-6">
+                <Row>
+                  <Col xs={12} md={6}>
                     <CampoFormulario
                       id="nombre"
                       etiqueta="Nombre"
@@ -132,9 +152,10 @@ export default function Checkout() {
                       onChange={manejarCambio}
                       error={errores.nombre}
                       obligatorio
+                      autoComplete="given-name"
                     />
-                  </div>
-                  <div className="col-12 col-md-6">
+                  </Col>
+                  <Col xs={12} md={6}>
                     <CampoFormulario
                       id="apellidos"
                       etiqueta="Apellidos"
@@ -142,9 +163,10 @@ export default function Checkout() {
                       onChange={manejarCambio}
                       error={errores.apellidos}
                       obligatorio
+                      autoComplete="family-name"
                     />
-                  </div>
-                </div>
+                  </Col>
+                </Row>
                 <CampoFormulario
                   id="correo"
                   etiqueta="Correo"
@@ -153,11 +175,12 @@ export default function Checkout() {
                   onChange={manejarCambio}
                   error={errores.correo}
                   obligatorio
+                  autoComplete="email"
                 />
 
                 <h2 className="h5 mt-3">Dirección de entrega de los productos</h2>
-                <div className="row">
-                  <div className="col-12 col-md-8">
+                <Row>
+                  <Col xs={12} md={8}>
                     <CampoFormulario
                       id="calle"
                       etiqueta="Calle"
@@ -165,20 +188,23 @@ export default function Checkout() {
                       onChange={manejarCambio}
                       error={errores.calle}
                       obligatorio
+                      autoComplete="address-line1"
+                      placeholder="Ej: Av. Providencia 1234"
                     />
-                  </div>
-                  <div className="col-12 col-md-4">
+                  </Col>
+                  <Col xs={12} md={4}>
                     <CampoFormulario
                       id="departamento"
                       etiqueta="Departamento (opcional)"
                       valor={valores.departamento}
                       onChange={manejarCambio}
+                      autoComplete="address-line2"
                       placeholder="Ej: 603"
                     />
-                  </div>
-                </div>
-                <div className="row">
-                  <div className="col-12 col-md-6">
+                  </Col>
+                </Row>
+                <Row>
+                  <Col xs={12} md={6}>
                     <CampoSelect
                       id="region"
                       etiqueta="Región"
@@ -188,9 +214,10 @@ export default function Checkout() {
                       placeholder="Selecciona una región"
                       error={errores.region}
                       obligatorio
+                      autoComplete="address-level1"
                     />
-                  </div>
-                  <div className="col-12 col-md-6">
+                  </Col>
+                  <Col xs={12} md={6}>
                     <CampoSelect
                       id="comuna"
                       etiqueta="Comuna"
@@ -201,47 +228,39 @@ export default function Checkout() {
                       error={errores.comuna}
                       obligatorio
                       deshabilitado={comunas.length === 0}
+                      autoComplete="address-level2"
                     />
-                  </div>
-                </div>
-                <div className="mb-3">
-                  <label htmlFor="indicaciones" className="form-label">
-                    Indicaciones para la entrega (opcional)
-                  </label>
-                  <textarea
-                    id="indicaciones"
-                    name="indicaciones"
-                    className="form-control"
-                    rows={3}
-                    value={valores.indicaciones}
-                    onChange={manejarCambio}
-                    placeholder="Ej: Entre calles, color del edificio, no tiene timbre."
-                  />
-                </div>
+                  </Col>
+                </Row>
+                <CampoTextarea
+                  id="indicaciones"
+                  etiqueta="Indicaciones para la entrega (opcional)"
+                  valor={valores.indicaciones}
+                  onChange={manejarCambio}
+                  filas={3}
+                  maxLength={300}
+                  placeholder="Ej: Entre calles, color del edificio, no tiene timbre."
+                />
 
-                <div className="form-check mb-3">
-                  <input
-                    id="simularError"
-                    type="checkbox"
-                    className="form-check-input"
-                    checked={simularError}
-                    onChange={(e) => setSimularError(e.target.checked)}
-                  />
-                  <label htmlFor="simularError" className="form-check-label">
-                    Simular error de pago (modo demo)
-                  </label>
-                </div>
+                <Form.Check
+                  className="mb-3"
+                  type="checkbox"
+                  id="simularError"
+                  label="Simular error de pago (modo demo)"
+                  checked={simularError}
+                  onChange={(e) => setSimularError(e.target.checked)}
+                />
 
                 <div className="d-grid d-md-flex justify-content-md-end">
-                  <button type="submit" className="btn btn-success">
-                    Pagar ahora {formatearPrecio(total)}
-                  </button>
+                  <Button type="submit" variant="success" disabled={enviando}>
+                    {enviando ? "Procesando pago..." : `Pagar ahora ${formatearPrecio(total)}`}
+                  </Button>
                 </div>
-              </form>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+              </Form>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+    </Container>
   );
 }

@@ -66,6 +66,8 @@ export function agregarItem(items, juego, cantidad = 1) {
       imagen: juego.imagen,
       precio: precioEfectivo(juego),
       cantidad: nueva,
+      // Guardamos el stock para no dejar subir la cantidad por sobre lo disponible.
+      stock: Number.isFinite(juego.stock) ? juego.stock : null,
     },
   ];
 }

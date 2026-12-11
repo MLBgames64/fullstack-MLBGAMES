@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import DatosOrden from "../components/DatosOrden.jsx";
 import ResumenCarrito from "../components/ResumenCarrito.jsx";
-import { obtenerUltimaOrden } from "../data/ordenes.js";
 
 export default function PagoCorrecto() {
-  const orden = obtenerUltimaOrden();
+  // La orden llega desde Checkout (navigate con state), tal como la devolvió el backend.
+  const orden = useLocation().state?.orden ?? null;
   const [emailEnviado, setEmailEnviado] = useState(false);
 
   // Renderizado condicional: si no hay una compra pagada, no hay nada que mostrar.

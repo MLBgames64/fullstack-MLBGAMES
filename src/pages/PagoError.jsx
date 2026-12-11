@@ -1,10 +1,10 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import DatosOrden from "../components/DatosOrden.jsx";
 import ResumenCarrito from "../components/ResumenCarrito.jsx";
-import { obtenerUltimaOrden } from "../data/ordenes.js";
 
 export default function PagoError() {
-  const orden = obtenerUltimaOrden();
+  // La orden fallida llega desde Checkout (navigate con state).
+  const orden = useLocation().state?.orden ?? null;
 
   if (!orden || orden.estado !== "fallida") {
     return (
