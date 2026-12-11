@@ -1,3 +1,5 @@
+import { Form } from "react-bootstrap";
+
 // Igual que CampoFormulario pero para textos largos (<textarea>).
 export default function CampoTextarea({
   id,
@@ -10,22 +12,22 @@ export default function CampoTextarea({
   ...resto
 }) {
   return (
-    <div className="mb-3">
-      <label htmlFor={id} className="form-label">
+    <Form.Group className="mb-3" controlId={id}>
+      <Form.Label>
         {etiqueta}
         {obligatorio && <span className="text-danger"> *</span>}
-      </label>
-      <textarea
-        id={id}
+      </Form.Label>
+      <Form.Control
+        as="textarea"
         name={id}
         rows={filas}
-        className={`form-control${error ? " is-invalid" : ""}`}
         value={valor}
         onChange={onChange}
+        isInvalid={Boolean(error)}
         aria-invalid={error ? "true" : "false"}
         {...resto}
       />
-      {error && <div className="invalid-feedback">{error}</div>}
-    </div>
+      {error && <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>}
+    </Form.Group>
   );
 }

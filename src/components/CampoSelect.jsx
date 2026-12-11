@@ -1,4 +1,6 @@
-// Un <select> con etiqueta y mensaje de error (solo si hay error).
+import { Form } from "react-bootstrap";
+
+// Un <select> con etiqueta asociada y mensaje de error (React-Bootstrap).
 export default function CampoSelect({
   id,
   etiqueta,
@@ -9,20 +11,22 @@ export default function CampoSelect({
   error = "",
   obligatorio = false,
   deshabilitado = false,
+  ...resto
 }) {
   return (
-    <div className="mb-3">
-      <label htmlFor={id} className="form-label">
+    <Form.Group className="mb-3" controlId={id}>
+      <Form.Label>
         {etiqueta}
         {obligatorio && <span className="text-danger"> *</span>}
-      </label>
-      <select
-        id={id}
+      </Form.Label>
+      <Form.Select
         name={id}
-        className={`form-select${error ? " is-invalid" : ""}`}
         value={valor}
         onChange={onChange}
         disabled={deshabilitado}
+        isInvalid={Boolean(error)}
+        aria-invalid={error ? "true" : "false"}
+        {...resto}
       >
         <option value="">{placeholder}</option>
         {opciones.map((opcion) => (
@@ -30,8 +34,8 @@ export default function CampoSelect({
             {opcion}
           </option>
         ))}
-      </select>
-      {error && <div className="invalid-feedback">{error}</div>}
-    </div>
+      </Form.Select>
+      {error && <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>}
+    </Form.Group>
   );
 }
