@@ -5,7 +5,7 @@ import { renderizar } from "../test/renderizar.jsx";
 describe("FormularioContacto", () => {
   it("con datos inválidos muestra errores y con datos válidos muestra éxito", () => {
     // ESPÍA: una función falsa que anota si la llamaron y con qué datos
-    const espiaEnviar = jasmine.createSpy("onEnviar");
+    const espiaEnviar = jest.fn();
     const { container } = renderizar(<FormularioContacto onEnviar={espiaEnviar} />);
     const formulario = container.querySelector("form");
 
@@ -23,7 +23,8 @@ describe("FormularioContacto", () => {
 
     expect(container.querySelector(".alert-success")).not.toBeNull();
     expect(container.querySelectorAll(".invalid-feedback").length).toBe(0);
-    expect(espiaEnviar).toHaveBeenCalledOnceWith({
+    expect(espiaEnviar).toHaveBeenCalledTimes(1);
+    expect(espiaEnviar).toHaveBeenCalledWith({
       nombre: "Luis Romero",
       correo: "luis@duocuc.cl",
       mensaje: "Hola, tengo una consulta.",

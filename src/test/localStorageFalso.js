@@ -1,7 +1,7 @@
 // MOCK de localStorage para las pruebas.
-// Reemplaza getItem/setItem/removeItem por "espías" que leen y escriben en un objeto en memoria.
+// Reemplaza getItem/setItem/removeItem por "espías" de Jest que leen y escriben en un objeto en memoria.
 // Así las pruebas no tocan el localStorage real y siempre parten con los datos que queremos.
-// Úsalo DENTRO de un it() o beforeEach() (Jasmine quita los espías solo al terminar cada prueba).
+// Jest deshace los espías al terminar cada prueba (restoreMocks: true en jest.config.js).
 //
 // datosIniciales: { clave: valor }, donde valor se guarda como JSON.
 // Devuelve el objeto "almacen" (clave -> texto) por si quieres revisar qué se guardó.
@@ -11,13 +11,13 @@ export function simularLocalStorage(datosIniciales = {}) {
     almacen[clave] = JSON.stringify(valor);
   });
 
-  spyOn(Storage.prototype, "getItem").and.callFake((clave) =>
+  jest.spyOn(Storage.prototype, "getItem").mockImplementation((clave) =>
     clave in almacen ? almacen[clave] : null
   );
-  spyOn(Storage.prototype, "setItem").and.callFake((clave, valor) => {
+  jest.spyOn(Storage.prototype, "setItem").mockImplementation((clave, valor) => {
     almacen[clave] = String(valor);
   });
-  spyOn(Storage.prototype, "removeItem").and.callFake((clave) => {
+  jest.spyOn(Storage.prototype, "removeItem").mockImplementation((clave) => {
     delete almacen[clave];
   });
 
