@@ -1,44 +1,49 @@
 import { useState } from "react";
+import { Col, Container, Form, Row } from "react-bootstrap";
+import EstadoCarga from "../components/EstadoCarga.jsx";
 import TarjetaJuego from "../components/TarjetaJuego.jsx";
-import { leerJuegos } from "../data/juegos.js";
+import { useDatosApi } from "../hooks/useDatosApi.js";
+import { listarJuegos } from "../services/juegosService.js";
 
 export default function Productos() {
-  const [juegos] = useState(() => leerJuegos());
+  const { datos: juegos, cargando, error } = useDatosApi(listarJuegos);
+  // Estado del buscador: se filtra en el navegador, sin volver a llamar a la API.
   const [busqueda, setBusqueda] = useState("");
 
-  const filtrados = juegos.filter((juego) =>
-    juego.nombre.toLowerCase().includes(busqueda.toLowerCase())
+  const filtrados = (juegos ?? []).filter((juego) =>
+    juego.nombre.toLowerCase().includes(busqueda.trim().toLowerCase())
   );
 
-  function manejarAgregar(juego) {
-    // TEMPORAL: Martín lo reemplaza por el carrito real
-    alert(`"${juego.nombre}" agregado al carrito.`);
-  }
-
   return (
-    <div className="container py-4">
+    <Container className="py-4">
       <h1 className="mb-4">Productos</h1>
 
-      <input
-        type="search"
-        className="form-control mb-4"
-        placeholder="Buscar juego..."
-        aria-label="Buscar juego"
-        value={busqueda}
-        onChange={(evento) => setBusqueda(evento.target.value)}
-      />
+      <Form.Group className="mb-4" controlId="buscador">
+        <Form.Label className="visually-hidden">Buscar juego</Form.Label>
+        <Form.Control
+          type="search"
+          placeholder="Buscar juego..."
+          autoComplete="off"
+          value={busqueda}
+          onChange={(evento) => setBusqueda(evento.target.value)}
+        />
+      </Form.Group>
 
-      {filtrados.length === 0 ? (
+      <EstadoCarga cargando={cargando} error={error} texto="Cargando juegos..." />
+
+      {!cargando && !error && filtrados.length === 0 && (
         <p className="text-secondary">No encontramos juegos con ese nombre.</p>
-      ) : (
-        <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
-          {filtrados.map((juego) => (
-            <div className="col" key={juego.id}>
-              <TarjetaJuego juego={juego} onAgregar={manejarAgregar} />
-            </div>
-          ))}
-        </div>
       )}
-    </div>
+
+      {!cargando && !error && filtrados.length > 0 && (
+        <Row xs={1} sm={2} lg={3} className="g-4">
+          {filtrados.map((juego) => (
+            <Col key={juego.id}>
+              <TarjetaJuego juego={juego} />
+            </Col>
+          ))}
+        </Row>
+      )}
+    </Container>
   );
 }

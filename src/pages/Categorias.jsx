@@ -1,48 +1,58 @@
 import { useState } from "react";
+import { Button, Col, Container, Row } from "react-bootstrap";
+import EstadoCarga from "../components/EstadoCarga.jsx";
 import TarjetaJuego from "../components/TarjetaJuego.jsx";
-import { obtenerCategorias, obtenerPorCategoria } from "../data/juegos.js";
+import { useDatosApi } from "../hooks/useDatosApi.js";
+import { listarJuegos } from "../services/juegosService.js";
 
 export default function Categorias() {
-  const [categorias] = useState(() => obtenerCategorias());
-  const [activa, setActiva] = useState(categorias[0] ?? "");
+  const { datos: juegos, cargando, error } = useDatosApi(listarJuegos);
+  const [elegida, setElegida] = useState("");
 
-  const juegos = activa ? obtenerPorCategoria(activa) : [];
+  const lista = juegos ?? [];
+  // Las categorías se calculan a partir de los juegos (sin repetir y en orden alfabético).
+  const categorias = [...new Set(lista.map((juego) => juego.categoria))].sort();
+  const activa = elegida || categorias[0] || "";
+  const delaCategoria = lista.filter((juego) => juego.categoria === activa);
 
-  function manejarAgregar(juego) {
-    // TEMPORAL: Martín lo reemplaza por el carrito real
-    alert(`"${juego.nombre}" agregado al carrito.`);
+  function contar(categoria) {
+    return lista.filter((juego) => juego.categoria === categoria).length;
   }
 
   return (
-    <div className="container py-4">
+    <Container className="py-4">
       <h1 className="mb-4">Categorías</h1>
+      <EstadoCarga cargando={cargando} error={error} texto="Cargando categorías..." />
 
-      <div className="d-flex flex-wrap gap-2 mb-4">
-        {categorias.map((categoria) => (
-          <button
-            key={categoria}
-            type="button"
-            className={`btn ${categoria === activa ? "btn-primary" : "btn-outline-light"}`}
-            onClick={() => setActiva(categoria)}
-          >
-            {categoria} ({obtenerPorCategoria(categoria).length})
-          </button>
-        ))}
-      </div>
+      {!cargando && !error && (
+        <>
+          <nav className="d-flex flex-wrap gap-2 mb-4" aria-label="Categorías">
+            {categorias.map((categoria) => (
+              <Button
+                key={categoria}
+                variant={categoria === activa ? "primary" : "outline-light"}
+                onClick={() => setElegida(categoria)}
+              >
+                {categoria} ({contar(categoria)})
+              </Button>
+            ))}
+          </nav>
 
-      {activa && <h2 className="mb-3">{activa}</h2>}
+          {activa && <h2 className="mb-3">{activa}</h2>}
 
-      {juegos.length === 0 ? (
-        <p className="text-secondary">No hay juegos en esta categoría.</p>
-      ) : (
-        <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
-          {juegos.map((juego) => (
-            <div className="col" key={juego.id}>
-              <TarjetaJuego juego={juego} onAgregar={manejarAgregar} />
-            </div>
-          ))}
-        </div>
+          {delaCategoria.length === 0 ? (
+            <p className="text-secondary">No hay juegos en esta categoría.</p>
+          ) : (
+            <Row xs={1} sm={2} lg={3} className="g-4">
+              {delaCategoria.map((juego) => (
+                <Col key={juego.id}>
+                  <TarjetaJuego juego={juego} />
+                </Col>
+              ))}
+            </Row>
+          )}
+        </>
       )}
-    </div>
+    </Container>
   );
 }

@@ -1,77 +1,59 @@
-
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { formatearPrecio } from "../utils/formatearPrecio.js";
-import { calcularDescuento } from "../utils/calcularDescuento.js";
+import { Badge, Button, Card } from "react-bootstrap";
+import PrecioJuego from "./PrecioJuego.jsx";
 import { useCarrito } from "../context/useCarrito.js";
 
+// Tarjeta de un juego en el catálogo (Card de React-Bootstrap).
 export default function TarjetaJuego({ juego }) {
   const { agregar } = useCarrito();
-
-  const enOferta =
-    juego.precioOferta !== null &&
-    juego.precioOferta !== undefined;
+  // Estado: muestra "¡Agregado!" en el botón por un momento después de agregar.
+  const [agregado, setAgregado] = useState(false);
 
   const sinStock = juego.stock === 0;
 
+  useEffect(() => {
+    if (!agregado) return undefined;
+    const temporizador = setTimeout(() => setAgregado(false), 1500);
+    return () => clearTimeout(temporizador);
+  }, [agregado]);
+
   function agregarAlCarrito() {
     agregar(juego, 1);
-    alert(`${juego.nombre} agregado al carrito.`);
+    setAgregado(true);
   }
 
   return (
-    <div className="card h-100 bg-dark text-light border-secondary">
-      <img
-        src={juego.imagen}
-        className="card-img-top"
-        alt={juego.nombre}
-        style={{ height: "220px", objectFit: "cover" }}
-      />
+    <Card as="article" className="h-100 bg-dark text-light border-secondary">
+      <Card.Img variant="top" src={juego.imagen} alt={juego.nombre} style={{ height: "220px", objectFit: "cover" }} />
 
-      <div className="card-body d-flex flex-column">
-        <span className="badge bg-secondary align-self-start mb-2">
+      <Card.Body className="d-flex flex-column">
+        <Badge bg="secondary" className="align-self-start mb-2">
           {juego.categoria}
-        </span>
+        </Badge>
 
-        <h5 className="card-title">{juego.nombre}</h5>
+        <Card.Title as="h3" className="h5">
+          {juego.nombre}
+        </Card.Title>
 
         <p className="mb-3">
-          {enOferta ? (
-            <>
-              <span className="text-decoration-line-through text-secondary me-2">
-                {formatearPrecio(juego.precio)}
-              </span>
-              <span className="fw-bold text-success">
-                {formatearPrecio(juego.precioOferta)}
-              </span>
-              <span className="badge bg-danger ms-2">
-                -{calcularDescuento(juego.precio, juego.precioOferta)}%
-              </span>
-            </>
-          ) : (
-            <span className="fw-bold">
-              {formatearPrecio(juego.precio)}
-            </span>
-          )}
+          <PrecioJuego juego={juego} />
         </p>
 
         <div className="mt-auto d-grid gap-2">
-          <Link
-            to={`/productos/${juego.id}`}
-            className="btn btn-outline-light btn-sm"
-          >
+          <Button as={Link} to={`/productos/${juego.id}`} variant="outline-light" size="sm">
             Ver detalle
-          </Link>
-
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
+          </Button>
+          <Button
+            variant={agregado ? "success" : "primary"}
+            size="sm"
             onClick={agregarAlCarrito}
             disabled={sinStock}
           >
-            {sinStock ? "Sin stock" : "Añadir al carrito"}
-          </button>
+            {sinStock ? "Sin stock" : agregado ? "¡Agregado!" : "Añadir al carrito"}
+          </Button>
         </div>
-      </div>
-    </div>
+      </Card.Body>
+    </Card>
   );
 }
