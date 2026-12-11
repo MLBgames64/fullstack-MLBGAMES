@@ -1,31 +1,33 @@
-import { useState } from "react";
+import { Col, Container, Row } from "react-bootstrap";
+import EstadoCarga from "../components/EstadoCarga.jsx";
 import TarjetaJuego from "../components/TarjetaJuego.jsx";
-import { obtenerOfertas } from "../data/juegos.js";
+import { useDatosApi } from "../hooks/useDatosApi.js";
+import { listarOfertas } from "../services/juegosService.js";
 
 export default function Ofertas() {
-  const [ofertas] = useState(() => obtenerOfertas());
-
-  function manejarAgregar(juego) {
-    // TEMPORAL: Martín lo reemplaza por el carrito real
-    alert(`"${juego.nombre}" agregado al carrito.`);
-  }
+  // GET /api/juegos/ofertas (el backend filtra los que tienen precio de oferta)
+  const { datos: ofertas, cargando, error } = useDatosApi(listarOfertas);
 
   return (
-    <div className="container py-4">
+    <Container className="py-4">
       <h1 className="mb-2">Ofertas</h1>
       <p className="text-secondary mb-4">Juegos con precio rebajado por tiempo limitado.</p>
 
-      {ofertas.length === 0 ? (
+      <EstadoCarga cargando={cargando} error={error} texto="Cargando ofertas..." />
+
+      {!cargando && !error && (ofertas ?? []).length === 0 && (
         <p className="text-secondary">Por ahora no hay ofertas disponibles.</p>
-      ) : (
-        <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
-          {ofertas.map((juego) => (
-            <div className="col" key={juego.id}>
-              <TarjetaJuego juego={juego} onAgregar={manejarAgregar} />
-            </div>
-          ))}
-        </div>
       )}
-    </div>
+
+      {!cargando && !error && (ofertas ?? []).length > 0 && (
+        <Row xs={1} sm={2} lg={3} className="g-4">
+          {ofertas.map((juego) => (
+            <Col key={juego.id}>
+              <TarjetaJuego juego={juego} />
+            </Col>
+          ))}
+        </Row>
+      )}
+    </Container>
   );
 }
