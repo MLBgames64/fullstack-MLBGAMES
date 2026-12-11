@@ -1,17 +1,18 @@
+import { Col, Container, Row } from "react-bootstrap";
 import FormularioContacto from "../components/FormularioContacto.jsx";
-import { guardarMensajeContacto } from "../data/contactos.js";
+import { enviarMensajeContacto } from "../services/contactoService.js";
 
 export default function Contacto() {
   return (
-    <div className="container py-4">
-      <div className="row justify-content-center">
-        <div className="col-12 col-md-10 col-lg-7">
+    <Container className="py-4">
+      <Row className="justify-content-center">
+        <Col xs={12} md={10} lg={7}>
           <h1 className="mb-2">Contáctanos</h1>
           <p className="text-secondary">Escríbenos y te responderemos lo antes posible.</p>
-          {/* La página le pasa al formulario qué hacer con el mensaje: guardarlo */}
-          <FormularioContacto onEnviar={guardarMensajeContacto} />
-        </div>
-      </div>
-    </div>
+          {/* La página le pasa al formulario qué hacer con el mensaje: enviarlo a la API (POST /api/contactos) */}
+          <FormularioContacto onEnviar={enviarMensajeContacto} />
+        </Col>
+      </Row>
+    </Container>
   );
 }

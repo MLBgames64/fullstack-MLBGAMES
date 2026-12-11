@@ -1,8 +1,8 @@
-// Datos del equipo (edita los nombres si quieren poner el apellido de Basti).
+// Datos del equipo.
 const INTEGRANTES = [
-  { nombre: "Basti", rol: "Base del proyecto, catálogo y productos" },
-  { nombre: "Martín Valdés", rol: "Sesión, carrito, checkout y pagos" },
-  { nombre: "Luis Romero", rol: "Panel de administración, pruebas y páginas informativas" },
+  { nombre: "Bastián Henríquez", rol: "Base del proyecto, catálogo, API de juegos y cliente Axios" },
+  { nombre: "Martín Valdés", rol: "Sesión, seguridad con JWT, carrito, checkout y pagos" },
+  { nombre: "Luis Romero", rol: "Panel de administración, pruebas con Jest y páginas informativas" },
 ];
 
 export default function Nosotros() {
@@ -18,7 +18,7 @@ export default function Nosotros() {
         </p>
         <p className="mb-0">
           Es un proyecto académico de Desarrollo Fullstack II (DSY1104) de Duoc UC, hecho con
-          React, React Router y Bootstrap.
+          React, React Router y React-Bootstrap en el frontend, y Spring Boot con SQLite en el backend.
         </p>
       </section>
 
