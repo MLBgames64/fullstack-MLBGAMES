@@ -83,7 +83,7 @@ describe("Pruebas de productoFormulario", () => {
     it("debe aceptar un producto con todos sus campos válidos", () => {
       const errores = validarProducto(valoresValidos);
 
-      expect(hayErrores(errores)).toBeFalse();
+      expect(hayErrores(errores)).toBe(false);
       expect(errores.precio).toBe("");
       expect(errores.precioOferta).toBe("");
       expect(errores.stock).toBe("");
@@ -234,7 +234,7 @@ describe("Pruebas de productoFormulario", () => {
           nombre: "El nombre es obligatorio.",
           precio: "",
         })
-      ).toBeTrue();
+      ).toBe(true);
     });
 
     it("debe devolver false cuando no existen mensajes de error", () => {
@@ -244,11 +244,11 @@ describe("Pruebas de productoFormulario", () => {
           precio: "",
           stock: "",
         })
-      ).toBeFalse();
+      ).toBe(false);
     });
 
     it("debe devolver false cuando recibe un objeto vacío", () => {
-      expect(hayErrores({})).toBeFalse();
+      expect(hayErrores({})).toBe(false);
     });
   });
 });

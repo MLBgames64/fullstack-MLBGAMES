@@ -21,8 +21,8 @@ describe("ProductoForm", () => {
     // 3) Al enviar con campos vacíos aparecen los errores (todos menos el nombre, que ya está bien)
     fireEvent.submit(container.querySelector("form"));
     expect(container.querySelectorAll(".invalid-feedback").length).toBe(5);
-    expect(container.querySelector("#precio").classList.contains("is-invalid")).toBeTrue();
-    expect(campoNombre.classList.contains("is-invalid")).toBeFalse();
+    expect(container.querySelector("#precio").classList.contains("is-invalid")).toBe(true);
+    expect(campoNombre.classList.contains("is-invalid")).toBe(false);
 
     // 4) Con datos inválidos no se guarda nada en el localStorage
     expect(Storage.prototype.setItem).not.toHaveBeenCalled();

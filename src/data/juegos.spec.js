@@ -83,8 +83,8 @@ describe("juegos.js - funciones de datos y CRUD", () => {
   it("elimina un juego existente y devuelve false si el ID no existe", () => {
     const almacen = simularLocalStorage({ mlbgames_juegos: juegosPrueba });
 
-    expect(eliminarJuego(1)).toBeTrue();
-    expect(eliminarJuego(999)).toBeFalse();
+    expect(eliminarJuego(1)).toBe(true);
+    expect(eliminarJuego(999)).toBe(false);
     expect(JSON.parse(almacen.mlbgames_juegos)).toEqual([juegosPrueba[1]]);
   });
 
